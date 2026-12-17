@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roulette AI Analyzer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101318;color:#fff;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:20px 0}
+h1{color:#d9b66b;margin:5px}
+.sub{color:#9299a5;font-size:13px}
+.panel{background:#1b2029;border:1px solid #303744;border-radius:14px;padding:16px;margin-bottom:15px}
+h3{color:#d9b66b;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+button{border:0;border-radius:8px;padding:12px 2px;color:white;font-weight:bold;font-size:15px;cursor:pointer}
+.red{background:#c52d39}
+.black{background:#090b10;border:1px solid #596170}
+.green{background:#148451}
+.action{background:#b38b45;color:#101318;padding:12px 16px;margin:5px}
+.secondary{background:#343c49;color:white;padding:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{background:#252c37;padding:12px 5px;border-radius:9px}
+.stat b{display:block;font-size:23px;margin:7px}
+.history{display:flex;flex-wrap:wrap;gap:6px}
+.history span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:bold}
+.small{font-size:12px;color:#9da6b4}
+#suggestions{font-size:20px;color:#e6c47d}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:30px">🎰</div>
+<h1>ROULETTE AI</h1>
+<div class="sub">EUROPEAN ROULETTE ANALYZER · 0–36</div>
+</header>
+
+<div class="panel">
+<h3>REGJISTRO REZULTATIN</h3>
+<div class="grid" id="numbers"></div>
+<p class="small">Shtyp numrin që sapo doli në ruletë.</p>
+</div>
+
+<div class="panel">
+<h3>STATISTIKAT</h3>
+<div class="stats">
+<div class="stat">🔴 E kuqe<b id="red">0%</b></div>
+<div class="stat">⚫ E zezë<b id="black">0%</b></div>
+<div class="stat">🟢 Zero<b id="green">0%</b></div>
+</div>
+<p class="small" id="total">Gjithsej: 0 rrotullime</p>
+</div>
+
+<div class="panel">
+<h3>ANALIZA E NUMRAVE</h3>
+<p class="small">Numrat më të shpeshtë në historikun e regjistruar:</p>
+<div id="hot">Në pritje të rezultateve...</div>
+<p class="small">Numrat më pak të shpeshtë:</p>
+<div id="cold">Në pritje të rezultateve...</div>
+</div>
+
+<div class="panel">
+<h3>🎯 SUGJERIME EKSPERIMENTALE</h3>
+<div id="suggestions">Duhet të regjistrohen rezultate.</div>
+<p class="small">Sugjerimet bazohen në frekuencat historike. Nuk parashikojnë rezultatin e ardhshëm dhe nuk garantojnë avantazh.</p>
+</div>
+
+<div class="panel">
+<h3>HISTORIKU</h3>
+<div class="history" id="history"></div>
+<br>
+<button class="secondary" onclick="undo()">↩ Fshi të fundit</button>
+<button class="secondary" onclick="clearAll()">Pastro historikun</button>
+</div>
+
+<script>
+const redNums=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+let results=JSON.parse(localStorage.getItem('rouletteHistory')||'[]');
+const color=n=>n===0?'green':redNums.includes(n)?'red':'black';
+
+for(let n=0;n<=36;n++){
+ let b=document.createElement('button');
+ b.textContent=n;
+ b.className=color(n);
+ b.onclick=()=>add(n);
+ document.getElementById('numbers').appendChild(b);
+}
+
+function add(n){
+ results.unshift(n);
+ save();
+ render();
+}
+function save(){
+ localStorage.setItem('rouletteHistory',JSON.stringify(results));
+}
+function undo(){
+ results.shift();
+ save();
+ render();
+}
+function clearAll(){
+ if(confirm('Të fshihet i gjithë historiku?')){
+ results=[];
+ save();
+ render();
+ }
+}
+function render(){
+ let r=results.length;
+ let count=c=>results.filter(n=>color(n)===c).length;
+ document.getElementById('red').textContent=(r?count('red')/r*100:0).toFixed(1)+'%';
+ document.getElementById('black').textContent=(r?count('black')/r*100:0).toFixed(1)+'%';
+ document.getElementById('green').textContent=(r?count('green')/r*100:0).toFixed(1)+'%';
+ document.getElementById('total').textContent='Gjithsej: '+r+' rrotullime';
+
+ let freq=Array(37).fill(0);
+ results.forEach(n=>freq[n]++);
+ let ranked=Array.from({length:37},(_,n)=>n).sort((a,b)=>freq[b]-freq[a]);
+ document.getElementById('hot').textContent=r?ranked.slice(0,5).map(n=>n+' ('+freq[n]+')').join(' · '):'Pa të dhëna';
+ document.getElementById('cold').textContent=r?ranked.slice(-5).reverse().map(n=>n+' ('+freq[n]+')').join(' · '):'Pa të dhëna';
+
+ let candidates=ranked.slice(0,3);
+ document.getElementById('suggestions').textContent=r>=10?candidates.join(' · '):'Regjistro të paktën 10 rezultate.';
+ document.getElementById('history').innerHTML=results.slice(0,100).map(n=>'<span class="'+color(n)+'">'+n+'</span>').join('');
+}
+render();
+</script>
+</body>
+</html>
